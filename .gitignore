@@ -1,0 +1,7 @@
+.idea/
+.env
+.tools/
+bin/
+coverage.out
+*.test
+third_party/

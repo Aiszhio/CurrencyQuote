@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16.8-bookworm
+    environment:
+      POSTGRES_USER: quotes
+      POSTGRES_PASSWORD: quotes
+      POSTGRES_DB: quotes
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quotes -d quotes"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  migrate:
+    image: ghcr.io/pressly/goose:v3.30.2
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: postgres://quotes:quotes@postgres:5432/quotes?sslmode=disable
+    volumes:
+      - ./migrations:/migrations:ro
+    command: ["-env", "none", "-dir", "/migrations", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  quotes:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://quotes:quotes@postgres:5432/quotes?sslmode=disable
+      HTTP_ADDR: :8080
+      LOG_LEVEL: INFO
+      PROVIDER_URL: ${PROVIDER_URL:-https://api.frankfurter.dev/v2/rates}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 15s
+volumes:
+  postgres_data:

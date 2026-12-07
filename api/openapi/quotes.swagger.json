@@ -1,0 +1,263 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "CurrencyQuote",
+    "description": "Асинхронный сервис котировок направленных валютных пар. Цена передаётся точной положительной десятичной строкой: до 20 цифр в целой части и до 18 в дробной. Сервис рассчитан на один экземпляр приложения и один фоновый воркер.",
+    "version": "1.0"
+  },
+  "tags": [
+    {
+      "name": "QuotesService"
+    }
+  ],
+  "schemes": [
+    "http"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/by-id": {
+      "get": {
+        "summary": "Получить операцию по неизменяемому идентификатору",
+        "operationId": "QuotesService_ByID",
+        "responses": {
+          "200": {
+            "description": "Текущее состояние операции и её результат, если обработка завершена",
+            "schema": {
+              "$ref": "#/definitions/v1Operation"
+            }
+          },
+          "400": {
+            "description": "Некорректный идентификатор UUID",
+            "schema": {}
+          },
+          "404": {
+            "description": "Операция с указанным идентификатором не найдена",
+            "schema": {}
+          },
+          "503": {
+            "description": "Хранилище временно недоступно",
+            "schema": {}
+          },
+          "default": {
+            "description": "Непредвиденная ошибка обработки запроса",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "description": "Идентификатор операции в каноническом формате UUID",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "QuotesService"
+        ]
+      }
+    },
+    "/by-pair": {
+      "get": {
+        "summary": "Получить последний успешно сохранённый курс валютной пары",
+        "description": "Ожидающие и неуспешные обновления не скрывают предыдущий успешный результат. Приоритет определяется порядком успешного сохранения, а не датой курса поставщика.",
+        "operationId": "QuotesService_ByPair",
+        "responses": {
+          "200": {
+            "description": "Последний успешно сохранённый результат для указанной пары",
+            "schema": {
+              "$ref": "#/definitions/v1Operation"
+            }
+          },
+          "400": {
+            "description": "Валютная пара не поддерживается или указана некорректно",
+            "schema": {}
+          },
+          "404": {
+            "description": "Для указанной пары ещё нет успешного обновления",
+            "schema": {}
+          },
+          "503": {
+            "description": "Хранилище временно недоступно",
+            "schema": {}
+          },
+          "default": {
+            "description": "Непредвиденная ошибка обработки запроса",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pair",
+            "description": "Направленная валютная пара, например EUR/MXN",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "QuotesService"
+        ]
+      }
+    },
+    "/update": {
+      "post": {
+        "summary": "Сохранить заявку на фоновое обновление курса",
+        "description": "При повторе ключа возвращается исходная операция, включая завершённый результат. Ответ 503 может означать неизвестный исход записи: повторите запрос с тем же ключом. Каждый новый запрос без ключа создаёт самостоятельную операцию.",
+        "operationId": "QuotesService_Update",
+        "responses": {
+          "202": {
+            "description": "Заявка принята или возвращена исходная операция при повторе ключа",
+            "schema": {
+              "$ref": "#/definitions/v1Operation"
+            },
+            "headers": {
+              "Location": {
+                "description": "Относительный адрес результата: /by-id?id=\u003cUUID операции\u003e",
+                "type": "string"
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректные JSON, валютная пара или ключ идемпотентности",
+            "schema": {}
+          },
+          "409": {
+            "description": "Ключ уже использован для другой валютной пары",
+            "schema": {}
+          },
+          "413": {
+            "description": "Размер тела запроса превышает настроенный лимит",
+            "schema": {}
+          },
+          "503": {
+            "description": "Хранилище временно недоступно; исход записи может быть неизвестен",
+            "schema": {}
+          },
+          "default": {
+            "description": "Непредвиденная ошибка обработки запроса",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateRequest"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "description": "Необязательный ключ: от 1 до 128 видимых ASCII-символов без пробелов. Те же ключ и пара возвращают исходный ID. Другая пара с тем же ключом даёт конфликт.",
+            "in": "header",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "QuotesService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "v1Operation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Неизменяемый идентификатор операции"
+        },
+        "pair": {
+          "type": "string",
+          "title": "Направленная валютная пара"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "succeeded",
+            "failed"
+          ],
+          "title": "Одно из состояний: pending, succeeded, failed"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Время создания заявки нашим сервисом"
+        },
+        "price": {
+          "type": "string",
+          "title": "Точная десятичная строка, присутствует только при succeeded"
+        },
+        "provider_date": {
+          "type": "string",
+          "title": "Дата курса поставщика YYYY-MM-DD, независимая от updated_at"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Время сохранения сервисом, присутствует только при succeeded"
+        },
+        "failure": {
+          "type": "string",
+          "title": "Понятная причина ошибки без внутренних данных, присутствует только при failed"
+        }
+      },
+      "title": "Терминальный результат навсегда закреплён за идентификатором операции"
+    },
+    "v1UpdateRequest": {
+      "type": "object",
+      "properties": {
+        "pair": {
+          "type": "string",
+          "title": "Направленная пара разных валют EUR, USD или MXN, например EUR/MXN"
+        }
+      },
+      "required": [
+        "pair"
+      ]
+    }
+  }
+}

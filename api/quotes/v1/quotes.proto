@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package quotes.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "currencyquote/pkg/quotes/v1;quotesv1";
+
+service QuotesService {
+  rpc Update(UpdateRequest) returns (Operation) {
+    option (google.api.http) = {
+      post: "/update"
+      body: "*"
+    };
+  }
+
+  rpc ByID(ByIDRequest) returns (Operation) {
+    option (google.api.http) = {get: "/by-id"};
+  }
+
+  rpc ByPair(ByPairRequest) returns (Operation) {
+    option (google.api.http) = {get: "/by-pair"};
+  }
+}
+
+message UpdateRequest {
+  // Направленная пара разных валют EUR, USD или MXN, например EUR/MXN
+  string pair = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ByIDRequest {
+  // Идентификатор операции в каноническом формате UUID
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ByPairRequest {
+  // Направленная валютная пара, например EUR/MXN
+  string pair = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Терминальный результат навсегда закреплён за идентификатором операции
+message Operation {
+  // Неизменяемый идентификатор операции
+  string id = 1;
+
+  // Направленная валютная пара
+  string pair = 2;
+
+  // Одно из состояний: pending, succeeded, failed
+  string status = 3;
+
+  // Время создания заявки нашим сервисом
+  google.protobuf.Timestamp created_at = 4;
+
+  // Точная десятичная строка, присутствует только при succeeded
+  optional string price = 5;
+
+  // Дата курса поставщика YYYY-MM-DD, независимая от updated_at
+  optional string provider_date = 6;
+
+  // Время сохранения сервисом, присутствует только при succeeded
+  google.protobuf.Timestamp updated_at = 7;
+
+  // Понятная причина ошибки без внутренних данных, присутствует только при failed
+  optional string failure = 8;
+}

@@ -1,0 +1,111 @@
+# Настройки документации protoc-gen-openapiv2; структуры API берутся из quotes.proto
+openapiOptions:
+  file:
+    - file: quotes/v1/quotes.proto
+      option:
+        info:
+          title: CurrencyQuote
+          version: "1.0"
+          description: >-
+            Асинхронный сервис котировок направленных валютных пар.
+            Цена передаётся точной положительной десятичной строкой:
+            до 20 цифр в целой части и до 18 в дробной.
+            Сервис рассчитан на один экземпляр приложения и один фоновый воркер.
+        schemes:
+          - HTTP
+        consumes:
+          - application/json
+        produces:
+          - application/json
+
+  method:
+    - method: quotes.v1.QuotesService.Update
+      option:
+        summary: Сохранить заявку на фоновое обновление курса
+        description: >-
+          При повторе ключа возвращается исходная операция, включая завершённый результат.
+          Ответ 503 может означать неизвестный исход записи: повторите запрос с тем же ключом.
+          Каждый новый запрос без ключа создаёт самостоятельную операцию.
+        parameters:
+          headers:
+            - name: Idempotency-Key
+              description: >-
+                Необязательный ключ: от 1 до 128 видимых ASCII-символов без пробелов.
+                Те же ключ и пара возвращают исходный ID. Другая пара с тем же ключом даёт конфликт.
+              type: STRING
+        responses:
+          "202":
+            description: Заявка принята или возвращена исходная операция при повторе ключа
+            schema:
+              jsonSchema:
+                ref: .quotes.v1.Operation
+            headers:
+              Location:
+                description: "Относительный адрес результата: /by-id?id=<UUID операции>"
+                type: string
+          "400":
+            description: Некорректные JSON, валютная пара или ключ идемпотентности
+          "409":
+            description: Ключ уже использован для другой валютной пары
+          "413":
+            description: Размер тела запроса превышает настроенный лимит
+          "503":
+            description: Хранилище временно недоступно; исход записи может быть неизвестен
+          default:
+            description: Непредвиденная ошибка обработки запроса
+            schema:
+              jsonSchema:
+                ref: "#/definitions/rpcStatus"
+
+    - method: quotes.v1.QuotesService.ByID
+      option:
+        summary: Получить операцию по неизменяемому идентификатору
+        responses:
+          "200":
+            description: Текущее состояние операции и её результат, если обработка завершена
+            schema:
+              jsonSchema:
+                ref: .quotes.v1.Operation
+          "404":
+            description: Операция с указанным идентификатором не найдена
+          "400":
+            description: Некорректный идентификатор UUID
+          "503":
+            description: Хранилище временно недоступно
+          default:
+            description: Непредвиденная ошибка обработки запроса
+            schema:
+              jsonSchema:
+                ref: "#/definitions/rpcStatus"
+
+    - method: quotes.v1.QuotesService.ByPair
+      option:
+        summary: Получить последний успешно сохранённый курс валютной пары
+        description: >-
+          Ожидающие и неуспешные обновления не скрывают предыдущий успешный результат.
+          Приоритет определяется порядком успешного сохранения, а не датой курса поставщика.
+        responses:
+          "200":
+            description: Последний успешно сохранённый результат для указанной пары
+            schema:
+              jsonSchema:
+                ref: .quotes.v1.Operation
+          "404":
+            description: Для указанной пары ещё нет успешного обновления
+          "400":
+            description: Валютная пара не поддерживается или указана некорректно
+          "503":
+            description: Хранилище временно недоступно
+          default:
+            description: Непредвиденная ошибка обработки запроса
+            schema:
+              jsonSchema:
+                ref: "#/definitions/rpcStatus"
+
+  field:
+    - field: quotes.v1.Operation.status
+      option:
+        enum:
+          - pending
+          - succeeded
+          - failed
