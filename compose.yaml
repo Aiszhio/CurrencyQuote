@@ -36,5 +36,17 @@ services:
       migrate:
         condition: service_completed_successfully
     stop_grace_period: 15s
+  swagger:
+    image: docker.swagger.io/swaggerapi/swagger-ui@sha256:a6c9dae9b7bf7aa691ad8cf76574d0a9c3c8ce6e0d3946d6bb55acc36f24c4e5
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      SWAGGER_JSON: /spec/quotes.swagger.json
+    volumes:
+      - ./api/openapi:/spec:ro
+      - ./deploy/swagger.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      quotes:
+        condition: service_started
 volumes:
   postgres_data:

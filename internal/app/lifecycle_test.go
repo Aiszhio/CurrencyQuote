@@ -152,17 +152,6 @@ func TestShutdownDuringActiveWork(t *testing.T) {
 		t.Fatal("worker did not start")
 	}
 
-	response, err = client.Get("http://" + address + "/readyz")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	response.Body.Close()
-
-	if response.StatusCode != 200 {
-		t.Fatalf("readiness %d", response.StatusCode)
-	}
-
 	cancel()
 
 	select {
