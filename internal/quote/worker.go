@@ -122,7 +122,7 @@ func (w *Worker) process(ctx context.Context, op Operation) {
 	w.log.Info("operation finished", "operation_id", op.ID, "pair", op.Pair, "status", outcome)
 }
 
-// fetchRate - получает и проверяет курс с ограниченным числом попыток поставщика
+// fetchRate - получает проверенный поставщиком курс с ограниченным числом попыток
 func (w *Worker) fetchRate(ctx context.Context, pair string) (Rate, error) {
 	var rate Rate
 	var fetchErr error
@@ -135,10 +135,6 @@ func (w *Worker) fetchRate(ctx context.Context, pair string) (Rate, error) {
 		callCtx, cancel := context.WithTimeout(ctx, w.providerTimeout)
 		rate, fetchErr = w.provider.Fetch(callCtx, pair)
 		cancel()
-
-		if fetchErr == nil {
-			fetchErr = ValidateRate(rate)
-		}
 
 		outcome := "succeeded"
 		if fetchErr != nil {

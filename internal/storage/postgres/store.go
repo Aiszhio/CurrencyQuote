@@ -132,10 +132,6 @@ func (s *Store) Complete(ctx context.Context, id string, rate quote.Rate, failur
 	var count int64
 
 	if failure == "" {
-		if err := quote.ValidateRate(rate); err != nil {
-			return err
-		}
-
 		const query = `
 			UPDATE quote_operations
 			SET status = 'succeeded',

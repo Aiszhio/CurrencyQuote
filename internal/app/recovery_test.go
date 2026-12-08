@@ -27,7 +27,7 @@ type retryObserver struct {
 func (o *retryObserver) Attempt(string) {}
 
 // Finished - сообщает тесту об успешном сохранении без опроса БД
-func (o *retryObserver) Finished(outcome string, elapsed time.Duration) {
+func (o *retryObserver) Finished(outcome string, _ time.Duration) {
 	o.finished <- outcome
 }
 

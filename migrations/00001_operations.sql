@@ -8,7 +8,6 @@ CREATE TABLE quote_operations (
     pair text NOT NULL,
     status text NOT NULL DEFAULT 'pending',
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-
     price numeric(38,18),
     provider_date date,
     updated_at timestamptz,

@@ -52,13 +52,13 @@ type Store interface {
 	// NextPending - выбирает следующую ожидающую заявку
 	NextPending(context.Context) (Operation, error)
 
-	// Complete - атомарно сохраняет успех или ошибку операции
+	// Complete - атомарно сохраняет проверенный результат или ошибку операции
 	Complete(context.Context, string, Rate, string) error
 }
 
 // Provider - внешний источник курсов, используемый воркером
 type Provider interface {
-	// Fetch - получает курс направленной пары и дату поставщика
+	// Fetch - принимает проверенную пару и возвращает проверенные цену и дату курса
 	Fetch(context.Context, string) (Rate, error)
 }
 
@@ -87,7 +87,7 @@ func ValidateKey(key string) error {
 	return nil
 }
 
-// ValidateRate - отклоняет значения, требующие округления при записи в NUMERIC(38,18)
+// ValidateRate - проверяет положительную цену, допустимые формат и точность, а также дату курса
 func ValidateRate(rate Rate) error {
 	if !decimalPattern.MatchString(rate.Price) || strings.Trim(rate.Price, "0.") == "" {
 		return errors.New("provider returned a nonpositive or unsupported decimal rate")

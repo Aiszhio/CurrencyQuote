@@ -37,21 +37,17 @@ func New(client *http.Client, endpoint string, maxBytes int64) *Client {
 	}
 }
 
-// Fetch - проверяет пару, дату и точность десятичного значения в ответе
+// Fetch - получает и проверяет курс для пары, уже проверенной сервисом
 func (c *Client) Fetch(ctx context.Context, pair string) (quote.Rate, error) {
-	if err := quote.ValidatePair(pair); err != nil {
-		return quote.Rate{}, err
-	}
-
-	parts := strings.Split(pair, "/")
+	baseCurrency, quoteCurrency, _ := strings.Cut(pair, "/")
 	u, err := url.Parse(c.endpoint)
 	if err != nil {
 		return quote.Rate{}, fmt.Errorf("parse provider endpoint: %w", err)
 	}
 
 	query := u.Query()
-	query.Set("base", parts[0])
-	query.Set("quotes", parts[1])
+	query.Set("base", baseCurrency)
+	query.Set("quotes", quoteCurrency)
 	u.RawQuery = query.Encode()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
@@ -87,7 +83,7 @@ func (c *Client) Fetch(ctx context.Context, pair string) (quote.Rate, error) {
 		return quote.Rate{}, fmt.Errorf("decode provider response: %w", err)
 	}
 
-	if len(observations) != 1 || observations[0].Base != parts[0] || observations[0].Quote != parts[1] {
+	if len(observations) != 1 || observations[0].Base != baseCurrency || observations[0].Quote != quoteCurrency {
 		return quote.Rate{}, errors.New("provider response does not match requested pair")
 	}
 

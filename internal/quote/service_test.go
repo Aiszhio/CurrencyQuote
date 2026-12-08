@@ -38,7 +38,7 @@ func newMemoryStore() *memoryStore {
 }
 
 // Create - имитирует уникальность ключей и потерю подтверждения коммита
-func (s *memoryStore) Create(ctx context.Context, id, pair, key string) (Operation, error) {
+func (s *memoryStore) Create(_ context.Context, id, pair, key string) (Operation, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -82,7 +82,7 @@ func (s *memoryStore) Create(ctx context.Context, id, pair, key string) (Operati
 }
 
 // ByID - возвращает копию операции под защитой мьютекса
-func (s *memoryStore) ByID(ctx context.Context, id string) (Operation, error) {
+func (s *memoryStore) ByID(_ context.Context, id string) (Operation, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -94,7 +94,7 @@ func (s *memoryStore) ByID(ctx context.Context, id string) (Operation, error) {
 }
 
 // ByPair - возвращает последнюю успешную операцию тестового хранилища
-func (s *memoryStore) ByPair(ctx context.Context, pair string) (Operation, error) {
+func (s *memoryStore) ByPair(_ context.Context, pair string) (Operation, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -106,7 +106,7 @@ func (s *memoryStore) ByPair(ctx context.Context, pair string) (Operation, error
 }
 
 // NextPending - имитирует временные ошибки чтения очереди
-func (s *memoryStore) NextPending(ctx context.Context) (Operation, error) {
+func (s *memoryStore) NextPending(_ context.Context) (Operation, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -126,7 +126,7 @@ func (s *memoryStore) NextPending(ctx context.Context) (Operation, error) {
 }
 
 // Complete - атомарно сохраняет тестовый результат и уведомляет ожидающий тест
-func (s *memoryStore) Complete(ctx context.Context, id string, rate Rate, failure string) error {
+func (s *memoryStore) Complete(_ context.Context, id string, rate Rate, failure string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

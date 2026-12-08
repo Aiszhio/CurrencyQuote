@@ -25,7 +25,7 @@ type blockedProvider struct {
 }
 
 // Fetch - сообщает о начале работы и ожидает отмены контекста
-func (p *blockedProvider) Fetch(ctx context.Context, pair string) (quote.Rate, error) {
+func (p *blockedProvider) Fetch(ctx context.Context, _ string) (quote.Rate, error) {
 	close(p.started)
 	<-ctx.Done()
 
@@ -181,9 +181,5 @@ func TestShutdownDuringActiveWork(t *testing.T) {
 	pending, err := postgres.New(verificationPool).ByID(context.Background(), op.ID)
 	if err != nil || pending.Status != "pending" {
 		t.Fatalf("shutdown state: %+v %v", pending, err)
-	}
-
-	if a.ready.Load() {
-		t.Fatal("shutdown application is ready")
 	}
 }

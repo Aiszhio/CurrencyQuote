@@ -22,7 +22,7 @@ type fakeService struct {
 }
 
 // Update - запоминает входящий ключ и возвращает настроенную операцию
-func (s *fakeService) Update(ctx context.Context, pair, key string) (quote.Operation, error) {
+func (s *fakeService) Update(_ context.Context, _, key string) (quote.Operation, error) {
 	s.key = key
 
 	return s.op, s.err
